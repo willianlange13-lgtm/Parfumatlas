@@ -7,7 +7,7 @@ import { ouvir as ouvirVoz, type Escuta } from "@/cel/voz";
 type Msg = Record<string, unknown> & { eu?: boolean; som?: boolean; texto: string; foto?: string | null };
 type Base = Record<string, unknown> & { t: Record<string, string>; atalhos: { nome: string; d: string }[]; rapidas: string[]; filtros: { nome: string; opcoes: { nome: string }[] }[] };
 
-const CHAVE_FILTRO = ["ocasiao", "sentir", "origem"] as const;
+const CHAVE_FILTRO = ["ocasiao", "humor", "sentir", "origem"] as const;
 
 export function SommelierCliente({ base, iniciais, perfumeId, pergunta, voz, conversaId: c0, falarRespostas = true }: { base: Base; iniciais: Msg[]; perfumeId?: string; pergunta?: string; voz?: boolean; conversaId?: string; falarRespostas?: boolean }) {
   // mesmo dourado do celular no acento e nos títulos (src/desenho/h2.ts)
@@ -16,7 +16,7 @@ export function SommelierCliente({ base, iniciais, perfumeId, pergunta, voz, con
   const [pensando, setPensando] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
   const [conversaId, setConversaId] = useState<string | undefined>(c0);
-  const [filtros, setFiltros] = useState<Record<string, string>>({ ocasiao: "", sentir: "", origem: "Minha coleção" });
+  const [filtros, setFiltros] = useState<Record<string, string>>({ ocasiao: "", humor: "", sentir: "", origem: "Minha coleção" });
   const rec = useRef<Escuta | null>(null);
   const enviado = useRef(false);
 
