@@ -23,6 +23,7 @@ function Rico({ t }: { t: string }) {
 }
 
 function Entrada({ v }: { v: VSom }) {
+  const [temTexto, setTemTexto] = useState(false);
   return (
     <div className="c-rodape" style={{ flexDirection: "column", gap: 10, paddingTop: 26 }}>
       {!v.vazio && (
@@ -30,10 +31,12 @@ function Entrada({ v }: { v: VSom }) {
           {v.rapidas.map((r) => <button key={r.t} type="button" onClick={r.pick} className="c-pill" style={{ height: 34, borderRadius: "var(--r-ctl)", fontSize: 12.5, border: "1px solid var(--line-2)", background: "rgba(11,17,15,.8)" }}>{r.t}</button>)}
         </div>
       )}
-      <form onSubmit={v.enviar} className="c-campo" style={{ height: 56, borderRadius: "var(--r-pill)", background: "var(--vidro)", border: "1px solid var(--line-2)", backdropFilter: "blur(16px)" }}>
-        <input name="q" placeholder={v.vozRotulo === "Parar de ouvir" ? "Ouvindo…" : "Pergunte ou toque no microfone"} aria-label="Mensagem para o sommelier" autoComplete="off" enterKeyHint="send" />
+      <form onSubmit={(e) => { v.enviar(e); setTemTexto(false); }} className="c-campo" style={{ height: 56, borderRadius: "var(--r-pill)", background: "var(--vidro)", border: "1px solid var(--line-2)", backdropFilter: "blur(16px)" }}>
+        <input name="q" placeholder={v.vozRotulo === "Parar de ouvir" ? "Ouvindo…" : "Pergunte ou toque no microfone"} aria-label="Mensagem para o sommelier" autoComplete="off" enterKeyHint="send" onInput={(e) => setTemTexto(e.currentTarget.value.trim().length > 0)} />
         <button type="button" className="c-circ" style={{ width: 36, height: 36, background: "var(--chip-2)" }} onClick={v.escolherFoto} aria-label="Foto do look"><Icone nome="camera" tamanho={16} /></button>
-        <button type="button" className="c-circ" style={{ width: 40, height: 40, background: v.vozRotulo === "Parar de ouvir" ? OURO : "var(--btn)", color: "var(--on-btn)" }} onClick={v.falar} aria-label={v.vozRotulo}><Icone nome="mic" tamanho={17} /></button>
+        {temTexto
+          ? <button type="submit" className="c-circ" style={{ width: 40, height: 40, background: "var(--btn)", color: "var(--on-btn)" }} aria-label="Enviar mensagem"><Icone nome="seta" tamanho={18} /></button>
+          : <button type="button" className="c-circ" style={{ width: 40, height: 40, background: v.vozRotulo === "Parar de ouvir" ? OURO : "var(--btn)", color: "var(--on-btn)" }} onClick={v.falar} aria-label={v.vozRotulo}><Icone nome="mic" tamanho={17} /></button>}
       </form>
     </div>
   );

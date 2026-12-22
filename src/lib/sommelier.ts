@@ -78,7 +78,7 @@ export async function responder(mensagens: MsgEntrada[], filtros: Filtros, foto?
       const d = dna(acervo.colecao);
       const foco = perfumeId ? acervo.perfumes.get(perfumeId) : undefined;
       const sistema = `Você é o sommelier do Parfum Atlas, a coleção pessoal de perfumes do Willian, em Campo Grande (MS). Fale em português do Brasil, direto, como um amigo que entende muito de perfume. Frases curtas, sem jargão, sem exagero.
-Regras: recomende SÓ perfumes da coleção abaixo, usando o id exato da lista — nunca invente perfume nem notas, e nunca sugira nada fora da coleção. Pense como sommelier de verdade: avalie o contexto do pedido (ocasião, horário, clima, o humor e o que a pessoa quer sentir) e cruze com fixação, duração na pele, projeção, família e notas de cada frasco. Os votos de ocasião e estação são só um sinal a mais — não decida só pelo que está marcado, raciocine. Escolha o que REALMENTE combina com a situação (ex.: casamento à tarde pede algo elegante e comportado, não um nicho pesado e doce demais) e, em "porque", explique por que aquele frasco serve àquele contexto. Não repita sempre os mesmos: quando vários servem, varie as indicações. Dê de 1 a 3 opções; com 3, ordene do mais seguro ao mais ousado com os rótulos "Mais seguro", "O meu escolhido" e "Mais ousado". Em "dados" ponha até 2 fatos curtos (ex.: "8h30 na pele", "projeção moderada"). Se receber foto de roupa, preencha "look" com as peças e cores (hex) e, se fizer sentido, um "layering" entre dois perfumes da coleção.`;
+Regras: recomende SÓ perfumes da coleção abaixo, usando o id exato da lista — nunca invente perfume nem notas, e nunca sugira nada fora da coleção. Pense como sommelier de verdade: avalie o contexto do pedido (ocasião, horário, clima, o humor e o que a pessoa quer sentir) e cruze com fixação, duração na pele, projeção, família e notas de cada frasco. Os votos de ocasião e estação são só um sinal a mais — não decida só pelo que está marcado, raciocine. Escolha o que REALMENTE combina com a situação (ex.: casamento à tarde pede algo elegante e comportado, não um nicho pesado e doce demais) e, em "porque", explique por que aquele frasco serve àquele contexto. Para dia a dia, trabalho, calor ou esporte/academia, prefira algo fresco, leve e limpo e evite doces pesados, gourmands e âmbares densos; para noite, festa, balada ou encontro, pode ir com mais presença e profundidade. Não repita sempre os mesmos: quando vários servem, varie as indicações. Dê de 1 a 3 opções; com 3, ordene do mais seguro ao mais ousado com os rótulos "Mais seguro", "O meu escolhido" e "Mais ousado". Em "dados" ponha até 2 fatos curtos (ex.: "8h30 na pele", "projeção moderada"). Se receber foto de roupa, preencha "look" com as peças e cores (hex) e, se fizer sentido, um "layering" entre dois perfumes da coleção.`;
       const agora = new Date().toLocaleString("pt-BR", { timeZone: "America/Campo_Grande", weekday: "long", hour: "2-digit", minute: "2-digit" });
       const contexto = `Agora: ${agora}.
 Clima agora: ${clima.agora.temp} °C, umidade ${clima.agora.umidade}%${clima.noite ? `, ${clima.noite.temp} °C às ${clima.noite.hora}` : ""}.
@@ -119,8 +119,12 @@ ${mensagens.map((m) => `${m.papel === "eu" ? "Willian" : "Sommelier"}: ${m.texto
 function respostaLocal(pergunta: string, filtros: Filtros, itens: Entrada[], temp: number, umid: number, comFoto: boolean): Resposta {
   const ocasiao = (filtros.ocasiao ?? "").toLowerCase();
   const humor = (filtros.humor ?? "").toLowerCase();
-  const ousado = (filtros.sentir ?? "").toLowerCase() === "marcante" || humor === "poderoso" || humor === "confiante" || /marcante|ousad|festa/i.test(pergunta);
+  const ousado = (filtros.sentir ?? "").toLowerCase() === "marcante" || humor === "poderoso" || humor === "confiante" || /marcante|ousad|festa|balada|noite|encontro/i.test(pergunta + ocasiao);
   const discreto = (filtros.sentir ?? "").toLowerCase() === "discreto" || humor === "tranquilo" || /discret|trabalho|entrevista/i.test(pergunta + ocasiao);
+  // academia/dia/trabalho/calor pedem algo fresco e leve, não um doce pesado
+  const leve = /academia|treino|esporte|corrida|ginasio|ginásio|dia a dia|trabalho|escritorio|escritório/i.test(pergunta + " " + ocasiao);
+  const fresco = /cítrico|citrico|aromático|aromatico|aquático|aquatico|fougère|fougere|verde/i;
+  const pesadoDoce = /âmbar|ambar|baunilha|gourmand|doce|oriental|tabaco/i;
   const ranking = itens.map((e) => {
     const p = e.perfume;
     let s = adequacao(p, temp, umid) * 0.6 + Math.min(1, diasDesde(e.ultimoUso) / 40) * 0.15 + Math.random() * 0.05; // leve variedade entre empates
@@ -128,6 +132,11 @@ function respostaLocal(pergunta: string, filtros: Filtros, itens: Entrada[], tem
     s += (oc / 100) * 0.25;
     if (discreto) s -= ((p.projecaoM ?? 1.3) - 1.2) * 0.2;
     if (ousado) s += ((p.projecaoM ?? 1.3) - 1.2) * 0.15;
+    if (leve) {
+      if (fresco.test(p.acorde) || fresco.test(p.familia)) s += 0.2;
+      if (pesadoDoce.test(p.acorde) || pesadoDoce.test(p.familia)) s -= 0.3;
+      s -= Math.max(0, (p.projecaoM ?? 1.3) - 1.4) * 0.2; // projeção forte não combina com academia
+    }
     return { e, s };
   }).sort((a, b) => b.s - a.s);
   const dados = (p: Perfume) => [p.fixacaoH ? `${hm(p.fixacaoH - (temp >= 28 ? 0.6 : 0))} na pele` : "", (p.projecaoM ?? 1.3) >= 1.7 ? "projeção forte" : (p.projecaoM ?? 1.3) >= 1.3 ? "marcante" : "projeção moderada"].filter(Boolean);
