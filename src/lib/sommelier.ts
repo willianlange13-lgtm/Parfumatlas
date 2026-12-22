@@ -8,7 +8,7 @@ import { geminiConfigurado, geminiJSON } from "@/lib/gemini";
 import { corDoAcorde, hexA } from "@/lib/cores";
 import type { Entrada, Perfume } from "@/lib/tipos";
 
-export type Filtros = { ocasiao?: string; sentir?: string; origem?: string };
+export type Filtros = { ocasiao?: string; humor?: string; sentir?: string; origem?: string };
 export type MsgEntrada = { papel: "eu" | "sommelier"; texto: string };
 export type Sugestao = { rotulo: string; perfumeId: string; porque: string; dados: string[] };
 export type Resposta = {
@@ -118,8 +118,9 @@ ${mensagens.map((m) => `${m.papel === "eu" ? "Willian" : "Sommelier"}: ${m.texto
 /** Resposta sem IA: escolhe pelo clima, pela ocasião e pelo tempo parado. */
 function respostaLocal(pergunta: string, filtros: Filtros, itens: Entrada[], temp: number, umid: number, comFoto: boolean): Resposta {
   const ocasiao = (filtros.ocasiao ?? "").toLowerCase();
-  const ousado = (filtros.sentir ?? "").toLowerCase() === "marcante" || /marcante|ousad|festa/i.test(pergunta);
-  const discreto = (filtros.sentir ?? "").toLowerCase() === "discreto" || /discret|trabalho|entrevista/i.test(pergunta + ocasiao);
+  const humor = (filtros.humor ?? "").toLowerCase();
+  const ousado = (filtros.sentir ?? "").toLowerCase() === "marcante" || humor === "poderoso" || humor === "confiante" || /marcante|ousad|festa/i.test(pergunta);
+  const discreto = (filtros.sentir ?? "").toLowerCase() === "discreto" || humor === "tranquilo" || /discret|trabalho|entrevista/i.test(pergunta + ocasiao);
   const ranking = itens.map((e) => {
     const p = e.perfume;
     let s = adequacao(p, temp, umid) * 0.6 + Math.min(1, diasDesde(e.ultimoUso) / 40) * 0.15 + Math.random() * 0.05; // leve variedade entre empates
