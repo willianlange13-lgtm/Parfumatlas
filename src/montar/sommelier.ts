@@ -1,6 +1,6 @@
 import { carregarAcervo } from "@/lib/dados";
 import { obterClima, descricaoAr } from "@/lib/clima";
-import { naColecao } from "@/lib/analise";
+import { noAcervo } from "@/lib/analise";
 import { paraTela, type Resposta } from "@/lib/sommelier";
 import { createClient, supabaseConfigurado } from "@/lib/supabase/server";
 import base from "@/data/desenho/SommelierPreto.json";
@@ -16,7 +16,7 @@ const quando = (iso: string) => {
 export async function montarSommelier(conversaId?: string) {
   const acervo = await carregarAcervo();
   const clima = await obterClima();
-  const n = naColecao(acervo.colecao).length;
+  const n = noAcervo(acervo.colecao).length;
 
   let historico = base.historico.map((h, i) => ({ ...h, href: "/sommelier", bg: i === 0 ? t.chip2 : "transparent" }));
   let msgs: Record<string, unknown>[] = [];
