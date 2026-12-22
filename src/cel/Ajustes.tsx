@@ -84,7 +84,18 @@ export function Ajustes({ cfg, classe, total, pcts, podeSalvar, sair }: Props) {
   function localizar(v: boolean) {
     if (!v) { salvar({ usarLocalizacao: false }); return; }
     navigator.geolocation?.getCurrentPosition(
-      (p) => salvar({ usarLocalizacao: true, latitude: Math.round(p.coords.latitude * 1e4) / 1e4, longitude: Math.round(p.coords.longitude * 1e4) / 1e4 }),
+      async (p) => {
+        const latitude = Math.round(p.coords.latitude * 1e4) / 1e4;
+        const longitude = Math.round(p.coords.longitude * 1e4) / 1e4;
+        // as coordenadas sozinhas não dizem o município: busca o nome pela posição
+        let cidade = c.cidade;
+        try {
+          const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=pt`, { signal: AbortSignal.timeout(5000) });
+          const j = await r.json();
+          cidade = j.city || j.locality || j.principalSubdivision || cidade;
+        } catch { /* sem internet ou busca falhou: mantém a cidade atual */ }
+        salvar({ usarLocalizacao: true, latitude, longitude, cidade });
+      },
       () => setAviso("Não consegui a localização. Confira a permissão do navegador."),
     );
   }
