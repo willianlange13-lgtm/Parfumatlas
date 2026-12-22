@@ -288,7 +288,10 @@ export function CadastroCliente({ base, modoInicial }: { base: Record<string, un
   };
   const cel = {
     modo, setModo: (m: Modo) => { setModo(m); setErro(""); }, foto: foto?.url ?? null, lido, cands, sel, ficha, setFicha, situacao, setSituacao, anotacao, setAnotacao, minhaFixacao, setMinhaFixacao, minhaProjecao, setMinhaProjecao, minhaNota, setMinhaNota, ocupado, ouvindo, fala, erro,
-    identificar, pesquisou, completando, escolher, manual, seloBusca: seloBusca(buscaIA), seloFicha: seloFicha(ficha), ouvir, salvar, fotoEscolhida: v.fotoEscolhida, campos, prog: v.prog, fontes: v.fontes, desemp: v.desemp,
+    identificar, pesquisou, completando, escolher, manual, seloBusca: seloBusca(buscaIA), seloFicha: seloFicha(ficha), ouvir, salvar, fotoEscolhida: v.fotoEscolhida,
+    // trocar só a foto do frasco (na revisão), sem reidentificar o perfume
+    trocarFoto: async (e: React.ChangeEvent<HTMLInputElement>) => { const ff = e.target.files?.[0]; if (!ff) return; const r = await reduzir(ff); setFoto(r); e.target.value = ""; },
+    campos, prog: v.prog, fontes: v.fontes, desemp: v.desemp,
     quando: ficha?.votos ? [["Inverno", ficha.votos.estacoes.inverno], ["Primavera", ficha.votos.estacoes.primavera], ["Verão", ficha.votos.estacoes.verao], ["Outono", ficha.votos.estacoes.outono], ["Dia", ficha.votos.dia], ["Noite", ficha.votos.noite]] as [string, number][] : [],
   };
   const avisoDup = jaTem && ficha
