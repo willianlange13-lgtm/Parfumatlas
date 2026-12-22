@@ -50,7 +50,8 @@ export function paraTela(r: Resposta, perfumes: Map<string, Perfume>, t: Record<
 
 function resumoPerfume(e: Entrada) {
   const p = e.perfume;
-  return `${p.id} | ${p.nome} (${p.casa}) | ${p.familia} | saída: ${p.notas.saida.join(", ")} | coração: ${p.notas.coracao.join(", ")} | fundo: ${p.notas.fundo.join(", ")} | fixação ${p.fixacaoH ?? "?"}h | projeção ${p.projecaoM ?? "?"} m | estações ${JSON.stringify(p.votos?.estacoes ?? {})} | parado há ${diasDesde(e.ultimoUso)} dias${e.anotacao ? ` | anotação: ${e.anotacao}` : ""}`;
+  const ocas = (p.votos?.ocasioes ?? []).map((o) => `${o.nome} ${o.v}`).join(", ") || "—";
+  return `${p.id} | ${p.nome} (${p.casa}) | ${p.familia} | saída: ${p.notas.saida.join(", ")} | coração: ${p.notas.coracao.join(", ")} | fundo: ${p.notas.fundo.join(", ")} | fixação ${p.fixacaoH ?? "?"}h | projeção ${p.projecaoM ?? "?"} m | ocasiões ${ocas} | estações ${JSON.stringify(p.votos?.estacoes ?? {})} | parado há ${diasDesde(e.ultimoUso)} dias${e.anotacao ? ` | anotação: ${e.anotacao}` : ""}`;
 }
 
 const SCHEMA = {
@@ -77,8 +78,10 @@ export async function responder(mensagens: MsgEntrada[], filtros: Filtros, foto?
       const d = dna(acervo.colecao);
       const foco = perfumeId ? acervo.perfumes.get(perfumeId) : undefined;
       const sistema = `Você é o sommelier do Parfum Atlas, a coleção pessoal de perfumes do Willian, em Campo Grande (MS). Fale em português do Brasil, direto, como um amigo que entende muito de perfume. Frases curtas, sem jargão, sem exagero.
-Regras: sugira só perfumes da coleção (use o id exato da lista) a menos que ele peça "fora da coleção". Quando sugerir, dê de 1 a 3 opções; com 3, ordene do mais seguro ao mais ousado com os rótulos "Mais seguro", "O meu escolhido" e "Mais ousado". Em "dados" ponha até 2 fatos curtos (ex.: "8h30 na pele", "projeção moderada"). Se receber foto de roupa, preencha "look" com as peças e cores (hex) e, se fizer sentido, um "layering" entre dois perfumes da coleção. Não invente notas.`;
-      const contexto = `Clima agora: ${clima.agora.temp} °C, umidade ${clima.agora.umidade}%${clima.noite ? `, ${clima.noite.temp} °C às ${clima.noite.hora}` : ""}.
+Regras: recomende SÓ perfumes da coleção abaixo, usando o id exato da lista — nunca invente perfume nem notas, e nunca sugira nada fora da coleção. Pense como sommelier de verdade: avalie o contexto do pedido (ocasião, horário, clima, o humor e o que a pessoa quer sentir) e cruze com fixação, duração na pele, projeção, família e notas de cada frasco. Os votos de ocasião e estação são só um sinal a mais — não decida só pelo que está marcado, raciocine. Escolha o que REALMENTE combina com a situação (ex.: casamento à tarde pede algo elegante e comportado, não um nicho pesado e doce demais) e, em "porque", explique por que aquele frasco serve àquele contexto. Não repita sempre os mesmos: quando vários servem, varie as indicações. Dê de 1 a 3 opções; com 3, ordene do mais seguro ao mais ousado com os rótulos "Mais seguro", "O meu escolhido" e "Mais ousado". Em "dados" ponha até 2 fatos curtos (ex.: "8h30 na pele", "projeção moderada"). Se receber foto de roupa, preencha "look" com as peças e cores (hex) e, se fizer sentido, um "layering" entre dois perfumes da coleção.`;
+      const agora = new Date().toLocaleString("pt-BR", { timeZone: "America/Campo_Grande", weekday: "long", hour: "2-digit", minute: "2-digit" });
+      const contexto = `Agora: ${agora}.
+Clima agora: ${clima.agora.temp} °C, umidade ${clima.agora.umidade}%${clima.noite ? `, ${clima.noite.temp} °C às ${clima.noite.hora}` : ""}.
 DNA: ${d.titulo.join(" ")}. ${d.texto}
 Filtros escolhidos: ${JSON.stringify(filtros)}.
 ${foco ? `A pergunta é sobre: ${foco.nome} (${foco.casa}), id ${foco.id}.` : ""}

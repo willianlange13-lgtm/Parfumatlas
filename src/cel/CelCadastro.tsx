@@ -18,7 +18,7 @@ export type CadCel = {
   modo: Modo; setModo: (m: Modo) => void; foto: string | null; lido: string[]; cands: Cand[]; sel: number; ficha: Ficha | null; setFicha: (f: Ficha) => void;
   situacao: string; setSituacao: (s: string) => void; anotacao: string; setAnotacao: (s: string) => void; minhaFixacao: number | null; setMinhaFixacao: (n: number | null) => void; minhaProjecao: number | null; setMinhaProjecao: (n: number | null) => void; minhaNota: number | null; setMinhaNota: (n: number | null) => void; ocupado: string; ouvindo: boolean; fala: string; erro: string;
   identificar: (m: "foto" | "link" | "nome", texto?: string, f?: undefined, rapido?: boolean) => void; pesquisou: boolean; completando: boolean; escolher: (c: Cand, i: number) => void; ouvir: () => void; salvar: () => void; manual: (texto?: string) => void;
-  fotoEscolhida: (e: React.ChangeEvent<HTMLInputElement>) => void; seloBusca: Selo | null; seloFicha: Selo | null; campos: Campo[]; prog: { pct: number; ok: number; tot: number; rev: number }; fontes: { nome: string; info: string }[]; desemp: { l: string; seg: string[]; v: string }[]; quando: [string, number][];
+  fotoEscolhida: (e: React.ChangeEvent<HTMLInputElement>) => void; trocarFoto: (e: React.ChangeEvent<HTMLInputElement>) => void; seloBusca: Selo | null; seloFicha: Selo | null; campos: Campo[]; prog: { pct: number; ok: number; tot: number; rev: number }; fontes: { nome: string; info: string }[]; desemp: { l: string; seg: string[]; v: string }[]; quando: [string, number][];
 };
 
 const MODOS: [Modo, string, string][] = [["foto", "Foto", "camera"], ["link", "Link", "link"], ["nome", "Nome", "texto"], ["voz", "Voz", "mic"]];
@@ -118,19 +118,22 @@ export function CelCadastro({ c, modoInicial }: { c: CadCel; modoInicial?: strin
     return (
       <div className="c-tela sem-barra">
         <input id="foto-frasco-cel" type="file" accept="image/*" hidden onChange={c.fotoEscolhida} />
+        <input id="trocar-foto-cel" type="file" accept="image/*" hidden onChange={c.trocarFoto} />
         <div className="c-topo"><Circ icone="voltar" tamanho={36} rotulo="Voltar" onClick={() => setPasso("id")} /><span className="c-topo-tit">Revisar ficha</span><span style={{ width: 36 }} /></div>
         <Passos n={3} txt="Revisar ficha" />
         {c.completando && <span style={{ fontSize: 13, color: "var(--ink-3)", flexShrink: 0 }}>Buscando os votos de fixação e projeção… pode revisar e salvar, eles entram na ficha quando chegarem.</span>}
         <div style={{ display: "flex", gap: 12, alignItems: "center", flexShrink: 0 }}>
-          <span style={{ width: 46, height: 52, borderRadius: 12, background: "var(--surface)", border: "1px solid var(--line)", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 4, overflow: "hidden" }}>
+          <button type="button" onClick={() => document.getElementById("trocar-foto-cel")?.click()} aria-label="Tirar ou trocar a foto do frasco" style={{ position: "relative", width: 46, height: 52, borderRadius: 12, background: "var(--surface)", border: "1px solid var(--line)", display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 4, overflow: "hidden", padding: 0, cursor: "pointer" }}>
             {c.foto || f.imagem ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={c.foto ?? semFundo(f.imagem) ?? ""} alt="" style={{ width: "100%", height: "100%", objectFit: c.foto ? "cover" : "contain", filter: c.foto ? "none" : "drop-shadow(0 12px 14px rgba(0,0,0,.5)) drop-shadow(0 2px 3px rgba(0,0,0,.35))" }} />
             ) : <Frasco nome={f.nome} casa={f.casa} acorde={f.acorde} forma={f.forma} tampa={f.tampa} escala={0.4} />}
-          </span>
+            <span style={{ position: "absolute", right: 2, bottom: 2, width: 18, height: 18, borderRadius: 9, background: "var(--btn)", color: "var(--on-btn)", display: "flex", alignItems: "center", justifyContent: "center", border: "1.5px solid var(--surface)" }}><Icone nome="camera" tamanho={10} /></span>
+          </button>
           <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span style={{ fontSize: 19, fontWeight: 500 }}>{f.nome}</span>
             <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: ".1em", color: "var(--ink-3)" }}>{`${f.casa} · ${f.familia}`.toUpperCase()}</span>
+            <button type="button" onClick={() => document.getElementById("trocar-foto-cel")?.click()} style={{ alignSelf: "flex-start", marginTop: 2, background: "none", border: "none", padding: 0, color: OURO, fontSize: 12 }}>{c.foto ? "Trocar foto" : "Tirar ou adicionar foto"}</button>
           </span>
         </div>
         <Card pad={14}>

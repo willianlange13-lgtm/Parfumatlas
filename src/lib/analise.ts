@@ -4,6 +4,8 @@ import { corDoAcorde, OURO } from "@/lib/cores";
 import type { Entrada, Perfume } from "@/lib/tipos";
 
 export const naColecao = (c: Entrada[]) => c.filter((e) => e.situacao === "tenho" || e.situacao === "assinatura");
+// acervo de conhecimento: o que você tem e o que já teve (perfumes que você conhece). "quero" fica de fora.
+export const noAcervo = (c: Entrada[]) => c.filter((e) => e.situacao === "tenho" || e.situacao === "tive" || e.situacao === "assinatura");
 const DIA = 864e5;
 export const diasDesde = (iso?: string | null) => (iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / DIA)) : 0);
 
@@ -188,7 +190,8 @@ const NIVEIS: [string, number][] = [
 const NICHO = new Set(["Creed", "Ex Nihilo", "Xerjoff", "Parfums de Marly", "Maison Francis Kurkdjian", "Tom Ford", "Kilian", "Frédéric Malle"]);
 
 export function classe(colecao: Entrada[]) {
-  const itens = naColecao(colecao);
+  // o nível conta o acervo de conhecimento (tenho + tive), não só a coleção ativa
+  const itens = noAcervo(colecao);
   const total = itens.length;
   let i = 0;
   NIVEIS.forEach(([, min], k) => { if (total >= min) i = k; });
@@ -242,7 +245,10 @@ export function adequacao(p: Perfume, temp: number, umidade = 50) {
 export function perfumeDoDia(colecao: Entrada[], temp: number, umidade: number) {
   const itens = naColecao(colecao);
   if (!itens.length) return null;
-  const pont = itens.map((e) => ({ e, s: adequacao(e.perfume, temp, umidade) * 0.75 + Math.min(1, diasDesde(e.ultimoUso) / 30) * 0.25 }));
+  // gira por dia (muda à meia-noite em Campo Grande): assim não cai sempre no mesmo frasco
+  const dia = Math.floor((Date.now() - 4 * 36e5) / 864e5);
+  const giro = (id: string) => { let h = 2166136261; const s = `${id}:${dia}`; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
+  const pont = itens.map((e) => ({ e, s: adequacao(e.perfume, temp, umidade) * 0.6 + Math.min(1, diasDesde(e.ultimoUso) / 30) * 0.2 + giro(e.perfume.id) * 0.2 }));
   pont.sort((a, b) => b.s - a.s);
   const e = pont[0].e;
   const dias = diasDesde(e.ultimoUso);

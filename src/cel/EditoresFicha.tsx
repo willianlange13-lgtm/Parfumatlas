@@ -51,11 +51,17 @@ export function EditorAcordes({ acordes, set, aviso }: { acordes: Ac[]; set: (l:
         </div>
       ))}
       {faltam.length > 0 && (
-        <select value="" onChange={(x) => { const nome = x.target.value; if (nome) muda([...acordes, { nome, valor: 60 }]); }}
-          style={{ height: 38, borderRadius: "var(--r-ctl, 12px)", border: "1px dashed var(--line-2)", background: "transparent", color: "var(--ink-2)", fontSize: 13.5, padding: "0 10px", fontFamily: "inherit" }}>
-          <option value="" style={{ color: "#000" }}>+ acorde</option>
-          {faltam.map((a) => <option key={a} value={a} style={{ color: "#000" }}>{a}</option>)}
-        </select>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {sub("+ ACORDE · TOQUE PARA INCLUIR")}
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {faltam.map((a) => (
+              <button key={a} type="button" onClick={() => muda([...acordes, { nome: a, valor: 60 }])}
+                style={{ padding: "6px 12px", borderRadius: "var(--r-ctl, 12px)", border: "1px dashed var(--line-2)", background: "transparent", color: "var(--ink-2)", fontSize: 13, cursor: "pointer" }}>
+                + {a}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
