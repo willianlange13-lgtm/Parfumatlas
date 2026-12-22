@@ -44,7 +44,7 @@ export function paraTela(r: Resposta, perfumes: Map<string, Perfume>, t: Record<
     som: true, eu: false, texto: r.texto,
     sugestoes: sugestoes.length ? sugestoes : null,
     look: r.look?.length ? r.look : null,
-    layering: l ? { base: l.base, toque: l.toque, porque: l.porque, baseRot: `BASE · ${l.baseBorrifadas} BORRIFADA${l.baseBorrifadas > 1 ? "S" : ""}`, toqueRot: `TOQUE · ${l.toqueBorrifadas} BORRIFADA${l.toqueBorrifadas > 1 ? "S" : ""}` } : null,
+    layering: l?.base && l.toque ? (() => { const bb = l.baseBorrifadas || 3, tb = l.toqueBorrifadas || 1; return { base: l.base, toque: l.toque, porque: l.porque, baseRot: `BASE · ${bb} BORRIFADA${bb > 1 ? "S" : ""}`, toqueRot: `TOQUE · ${tb} BORRIFADA${tb > 1 ? "S" : ""}` }; })() : null,
   };
 }
 
