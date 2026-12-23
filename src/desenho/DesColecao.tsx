@@ -9,9 +9,9 @@ import type { EstadoColecao } from "@/cel/CelColecao";
 import "./colecao.css";
 
 type Item = DadosColecao["itens"][number];
-const GN: [string, string][] = [["acorde", "Acorde"], ["familia", "Família"], ["marca", "Marca"], ["genero", "Gênero"], ["adicao", "Adição"], ["az", "A–Z"]];
+const GN: [string, string][] = [["acorde", "Acorde"], ["familia", "Família"], ["marca", "Marca"], ["genero", "Gênero"], ["az", "A–Z"]];
 const SIT: [string, string][] = [["tenho", "Tenho"], ["tive", "Tive"], ["quero", "Quero"], ["assinatura", "Assinatura"]];
-const ORD: [string, string][] = [["recentes", "Mais recentes"], ["usados", "Mais usados"], ["esquecidos", "Esquecidos"]];
+const ORD: [string, string][] = [["recentes", "Mais recentes"], ["usados", "Mais usados"], ["adicao", "Data de adição"], ["esquecidos", "Esquecidos"]];
 const n3 = (n: number) => String(n).padStart(3, "0");
 
 function Cartao({ p, grande, k }: { p: Item; grande?: boolean; k: number }) {
@@ -101,6 +101,7 @@ export default function DesColecao({ d, s }: { d: DadosColecao; s: EstadoColecao
         <select className="dc-ordem" value={s.ordem} onChange={(e) => s.setOrdem(e.target.value)} aria-label="Ordenar">
           {ORD.map(([k, nome]) => <option key={k} value={k}>{nome}</option>)}
         </select>
+        <button type="button" className="dc-ordem" onClick={() => s.setAsc(!s.asc)} aria-label={s.asc ? "Crescente" : "Decrescente"} title={s.asc ? "Crescente" : "Decrescente"} style={{ cursor: "pointer" }}>{s.asc ? "↑ Crescente" : "↓ Decrescente"}</button>
       </div>
 
       {/* ---------- grupos: o primeiro de cada grupo ganha destaque ---------- */}
