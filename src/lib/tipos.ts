@@ -87,6 +87,7 @@ export interface Lancamento {
   tipo: "FLANKER" | "VERSÃO NOVA" | "INSPIRADO" | "PARECIDO";
   ligacao: string;
   porque: string;
+  lancadoEm?: string;
 }
 
 export interface Entrada extends ItemColecao {

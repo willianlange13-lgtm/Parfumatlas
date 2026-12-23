@@ -40,9 +40,10 @@ const SCHEMA = {
  */
 export async function buscarLancamentos(sb: Cliente): Promise<{ novos: string[]; vistos: number; erro?: string }> {
   if (!geminiConfigurado()) return { novos: [], vistos: 0, erro: "IA não configurada" };
-  const { data: col } = await sb.from("colecao").select("perfume:perfumes(casa)");
+  const { data: col } = await sb.from("colecao").select("perfume_id, perfume:perfumes(casa)");
   const contagem = new Map<string, number>();
-  for (const r of (col ?? []) as unknown as { perfume: { casa: string } | null }[]) if (r.perfume?.casa) contagem.set(r.perfume.casa, (contagem.get(r.perfume.casa) ?? 0) + 1);
+  const donos = new Set<string>(); // perfumes que já estão na coleção: nunca mexo na foto deles
+  for (const r of (col ?? []) as unknown as { perfume_id: string | null; perfume: { casa: string } | null }[]) { if (r.perfume?.casa) contagem.set(r.perfume.casa, (contagem.get(r.perfume.casa) ?? 0) + 1); if (r.perfume_id) donos.add(r.perfume_id); }
   const minhas = [...contagem.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c).slice(0, 8);
   // árabes grandes primeiro (de onde vêm os lançamentos recentes), depois as casas da coleção; teto maior
   const casas = [...new Set([...ARABES_FIXAS, ...minhas])].slice(0, 20);
@@ -70,7 +71,7 @@ Sempre inclua o fragrantica_id; sem ele o perfume fica sem foto. O que não enco
       familia: familiaAtlas(acordes.map((a) => a.nome).join(" "), acordes[0]?.nome), acorde: acordes[0]?.nome ?? "Amadeirado",
       genero: "", pais: "", descricao: (x.descricao ?? "").split(/\s+/).slice(0, 15).join(" "),
       notas: { saida: notasPT(x.saida ?? []), coracao: notasPT(x.coracao ?? []), fundo: notasPT(x.fundo ?? []) }, acordes,
-      imagem: fotoDoLink(x.fragrantica, x.fragrantica_id), forma: "ret", tampa: "#141B18",
+      imagem: fotoDoLink(x.nome, x.fragrantica, x.fragrantica_id), forma: "ret", tampa: "#141B18",
     };
     // não duplica: se a ficha já existe (mesma casa e nome), só liga o lançamento
     const { data: ja } = await sb.from("perfumes").select("id").ilike("nome", p.nome).ilike("casa", p.casa).limit(1).maybeSingle();
@@ -79,6 +80,9 @@ Sempre inclua o fragrantica_id; sem ele o perfume fica sem foto. O que não enco
       const { data: ins, error } = await sb.from("perfumes").insert(linhaDoPerfume(p)).select("id").single();
       if (error || !ins) continue;
       id = ins.id as string;
+    } else if (!donos.has(id)) {
+      // lançamento já gravado e fora da coleção: corrige a foto (antes a IA podia ter puxado a de outro perfume)
+      await sb.from("perfumes").update({ imagem_url: p.imagem }).eq("id", id);
     }
     const tipo: Lancamento["tipo"] = x.tipo ?? "PARECIDO";
     const lancado = `${ano}-${String(Math.min(12, Math.max(1, Number(x.mes) || hoje.getMonth() + 1))).padStart(2, "0")}-01`;
@@ -88,8 +92,15 @@ Sempre inclua o fragrantica_id; sem ele o perfume fica sem foto. O que não enco
   return { novos, vistos: achados.length };
 }
 
-const fotoDoLink = (url?: string | null, idDireto?: number | null) => {
-  const id = (idDireto && idDireto > 0 ? String(idDireto) : null) ?? url?.match(/-(\d+)\.html/i)?.[1] ?? url?.match(/\/(\d{3,8})(?:\.|\b)/)?.[1];
+const fotoDoLink = (nome: string, url?: string | null, idDireto?: number | null) => {
+  const norm = (s?: string | null) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  // a IA erra o fragrantica_id e acaba puxando a foto de OUTRO perfume: só confio quando a URL do Fragrantica contém o nome
+  const slug = norm(url);
+  const palavras = norm(nome).split(" ").filter((w) => w.length > 2);
+  const nomeOk = Boolean(slug) && palavras.length > 0 && palavras.every((w) => slug.includes(w));
+  const urlId = url?.match(/-(\d+)\.html/i)?.[1] ?? null;
+  const id = nomeOk ? (urlId ?? (idDireto && idDireto > 0 ? String(idDireto) : null)) : null;
+  // sem foto confiável, a tela usa o frasco vetorial (sempre certo) em vez de uma foto errada
   // trata a foto (fundo branco, sem recorte torto), igual ao frasco oficial do resto do app
   return id ? semFundo(`https://fimgs.net/mdimg/perfume/375x500.${id}.jpg`) : null;
 };
