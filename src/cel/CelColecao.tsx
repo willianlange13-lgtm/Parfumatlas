@@ -19,7 +19,7 @@ export type EstadoColecao = {
   secoes: Grupo[]; total: number;
 };
 
-const GN: [string, string][] = [["acorde", "Acorde"], ["familia", "Família"], ["marca", "Marca"], ["genero", "Gênero"], ["az", "A–Z"]];
+const GN: [string, string][] = [["acorde", "Acorde"], ["familia", "Família"], ["marca", "Marca"], ["genero", "Gênero"], ["adicao", "Adição"], ["az", "A–Z"]];
 const SIT: [string, string][] = [["tenho", "Tenho"], ["tive", "Tive"], ["quero", "Quero"], ["assinatura", "Assinatura"]];
 const ORD: [string, string][] = [["usados", "Mais usados"], ["recentes", "Mais recentes"], ["esquecidos", "Esquecidos"]];
 

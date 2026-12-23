@@ -9,7 +9,7 @@ import type { EstadoColecao } from "@/cel/CelColecao";
 import "./colecao.css";
 
 type Item = DadosColecao["itens"][number];
-const GN: [string, string][] = [["acorde", "Acorde"], ["familia", "Família"], ["marca", "Marca"], ["genero", "Gênero"], ["az", "A–Z"]];
+const GN: [string, string][] = [["acorde", "Acorde"], ["familia", "Família"], ["marca", "Marca"], ["genero", "Gênero"], ["adicao", "Adição"], ["az", "A–Z"]];
 const SIT: [string, string][] = [["tenho", "Tenho"], ["tive", "Tive"], ["quero", "Quero"], ["assinatura", "Assinatura"]];
 const ORD: [string, string][] = [["recentes", "Mais recentes"], ["usados", "Mais usados"], ["esquecidos", "Esquecidos"]];
 const n3 = (n: number) => String(n).padStart(3, "0");

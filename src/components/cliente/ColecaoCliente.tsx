@@ -9,6 +9,8 @@ import { corDoAcorde } from "@/lib/cores";
 type Item = DadosColecao["itens"][number];
 
 export function agrupar(itens: Item[], modo: string) {
+  // ordem de adição: uma lista única, do mais recente ao mais antigo, para comparar com as compras recentes
+  if (modo === "adicao") return [{ nome: "Ordem de adição", n: `${itens.length} ${itens.length === 1 ? "perfume" : "perfumes"}`, cor: "var(--acento)", itens: [...itens].sort((a, b) => b.numero - a.numero) }];
   const chave: Record<string, (p: Item) => string> = { acorde: (p) => p.acorde, familia: (p) => p.fam.split(" ")[0], marca: (p) => p.marca, genero: (p) => p.genero, az: (p) => p.nome[0].toUpperCase() };
   const mapa = new Map<string, Item[]>();
   itens.forEach((p) => { const k = chave[modo](p); mapa.set(k, [...(mapa.get(k) ?? []), p]); });
