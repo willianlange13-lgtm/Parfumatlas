@@ -49,9 +49,11 @@ export async function montarInicio(outra = 0) {
   const itens = naColecao(acervo.colecao);
   const temp = clima.agora.temp, umid = clima.agora.umidade;
 
-  // perfume do dia: melhor pontuação, "outra sugestão" pula para a próxima
+  // perfume do dia: gira por dia (muda à meia-noite local) para não repetir o mesmo frasco; "outra sugestão" pula para a próxima
+  const dia = Math.floor((Date.now() - 4 * 36e5) / 864e5);
+  const giro = (id: string) => { let h = 2166136261; const s = `${id}:${dia}`; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 1000) / 1000; };
   const ranking = itens
-    .map((e) => ({ e, s: adequacao(e.perfume, temp, umid) * 0.75 + Math.min(1, diasDesde(e.ultimoUso) / 30) * 0.25 }))
+    .map((e) => ({ e, s: adequacao(e.perfume, temp, umid) * 0.6 + Math.min(1, diasDesde(e.ultimoUso) / 30) * 0.2 + giro(e.perfume.id) * 0.2 }))
     .sort((a, b) => b.s - a.s);
   const escolhido = ranking[outra % Math.max(1, ranking.length)]?.e ?? itens[0];
   const quente = temp >= 28;
