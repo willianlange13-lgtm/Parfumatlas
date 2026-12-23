@@ -130,7 +130,7 @@ export async function lerAcervo(supabase: Cliente, userId?: string): Promise<Ace
   const lancamentos = (lanc ?? []).map((l: Linha) => {
     const perfume = perfumeDaLinha(l.perfume as Linha);
     perfumes.set(perfume.id, perfume);
-    return { perfumeId: perfume.id, tipo: (l.tipo as Lancamento["tipo"]) ?? "PARECIDO", ligacao: "", porque: perfume.descricao ?? "", perfume };
+    return { perfumeId: perfume.id, tipo: (l.tipo as Lancamento["tipo"]) ?? "PARECIDO", ligacao: "", porque: perfume.descricao ?? "", lancadoEm: (l.lancado_em as string) ?? "", perfume };
   });
 
   // sem lançamentos no banco: lista vazia e a tela avisa (a busca semanal preenche, docs/DECISOES.md §19)

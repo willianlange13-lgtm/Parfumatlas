@@ -27,7 +27,9 @@ export async function montarLancamentos(filtro = "voce", limite = 80) {
   const tenhoIds = new Set(meus.map((e) => e.perfume.id));
   let lista = acervo.lancamentos.filter((l) => !tenhoIds.has(l.perfume.id)).map((l) => ({ ...l, pct: afinidade(l.perfume, acervo.colecao) }));
   lista = lista.filter((l) => filtro === "todos" || (filtro === "voce" ? l.pct >= 70 : filtro === "casas" ? casasMinhas.has(l.perfume.casa) : filtro === "nicho" ? NICHO.has(l.perfume.casa) : filtro === "arabe" ? ARABE.has(l.perfume.casa) : !NICHO.has(l.perfume.casa) && !ARABE.has(l.perfume.casa)));
-  lista.sort((a, b) => b.pct - a.pct);
+  // Novidades = o que saiu há pouco: mês de lançamento primeiro (mais novo no topo), afinidade como desempate
+  const mesLanc = (l: (typeof lista)[number]) => (l.lancadoEm || "").slice(0, 7);
+  lista.sort((a, b) => mesLanc(b).localeCompare(mesLanc(a)) || b.pct - a.pct);
   const [d, ...resto] = lista;
   const ligado = d ? acervo.perfumes.get(d.ligacao) : undefined;
 
