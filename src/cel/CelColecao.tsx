@@ -16,12 +16,14 @@ export type EstadoColecao = {
   sit: string; setSit: (s: string) => void;
   busca: string; setBusca: (s: string) => void;
   ordem: string; setOrdem: (s: string) => void;
+  asc: boolean; setAsc: (b: boolean) => void;
   secoes: Grupo[]; total: number;
 };
 
-const GN: [string, string][] = [["acorde", "Acorde"], ["familia", "Família"], ["marca", "Marca"], ["genero", "Gênero"], ["adicao", "Adição"], ["az", "A–Z"]];
+const GN: [string, string][] = [["acorde", "Acorde"], ["familia", "Família"], ["marca", "Marca"], ["genero", "Gênero"], ["az", "A–Z"]];
+const DIR: [string, string][] = [["desc", "Decrescente"], ["asc", "Crescente"]];
 const SIT: [string, string][] = [["tenho", "Tenho"], ["tive", "Tive"], ["quero", "Quero"], ["assinatura", "Assinatura"]];
-const ORD: [string, string][] = [["usados", "Mais usados"], ["recentes", "Mais recentes"], ["esquecidos", "Esquecidos"]];
+const ORD: [string, string][] = [["usados", "Mais usados"], ["recentes", "Mais recentes"], ["adicao", "Data de adição"], ["esquecidos", "Esquecidos"]];
 
 function CardP({ p, grande }: { p: Item; grande?: boolean }) {
   return (
@@ -122,9 +124,9 @@ export function CelColecao({ d, s }: { d: DadosColecao; s: EstadoColecao }) {
           <div className="c-folha" role="dialog" aria-label="Organizar">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <span style={{ fontSize: 20, fontWeight: 500 }}>Organizar</span>
-              <button type="button" style={{ background: "none", border: "none", color: "var(--ink-2)", fontSize: 14 }} onClick={() => { s.setModo("acorde"); s.setSit("tenho"); s.setOrdem("recentes"); s.setBusca(""); setNota(""); }}>Limpar</button>
+              <button type="button" style={{ background: "none", border: "none", color: "var(--ink-2)", fontSize: 14 }} onClick={() => { s.setModo("acorde"); s.setSit("tenho"); s.setOrdem("recentes"); s.setAsc(false); s.setBusca(""); setNota(""); }}>Limpar</button>
             </div>
-            {([["Agrupar por", GN, s.modo, s.setModo], ["Mostrar", SIT, s.sit, s.setSit], ["Ordenar", ORD, s.ordem, s.setOrdem]] as const).map(([tit, ops, atual, set]) => (
+            {([["Agrupar por", GN, s.modo, s.setModo], ["Mostrar", SIT, s.sit, s.setSit], ["Ordenar", ORD, s.ordem, s.setOrdem], ["Sentido", DIR, s.asc ? "asc" : "desc", (k: string) => s.setAsc(k === "asc")]] as const).map(([tit, ops, atual, set]) => (
               <div key={tit} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <Rot>{tit}</Rot>
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

@@ -9,8 +9,6 @@ import { corDoAcorde } from "@/lib/cores";
 type Item = DadosColecao["itens"][number];
 
 export function agrupar(itens: Item[], modo: string) {
-  // ordem de adição: uma lista única, do mais recente ao mais antigo, para comparar com as compras recentes
-  if (modo === "adicao") return [{ nome: "Ordem de adição", n: `${itens.length} ${itens.length === 1 ? "perfume" : "perfumes"}`, cor: "var(--acento)", itens: [...itens].sort((a, b) => b.numero - a.numero) }];
   const chave: Record<string, (p: Item) => string> = { acorde: (p) => p.acorde, familia: (p) => p.fam.split(" ")[0], marca: (p) => p.marca, genero: (p) => p.genero, az: (p) => p.nome[0].toUpperCase() };
   const mapa = new Map<string, Item[]>();
   itens.forEach((p) => { const k = chave[modo](p); mapa.set(k, [...(mapa.get(k) ?? []), p]); });
@@ -24,13 +22,20 @@ export function ColecaoCliente({ d }: { d: DadosColecao }) {
   const [sit, setSit] = useState("tenho");
   const [busca, setBusca] = useState("");
   const [ordem, setOrdem] = useState("recentes");
+  const [asc, setAsc] = useState(false); // sentido: false = decrescente (padrão), true = crescente
   const visiveis = useMemo(() => {
     const q = busca.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const l = d.itens.filter((i) => i.situacao.split(" ").includes(sit) && (!q || i.busca.normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)));
-    return [...l].sort((a, b) => (ordem === "recentes" ? b.numero - a.numero : ordem === "usados" ? a.dias - b.dias : b.dias - a.dias));
-  }, [d.itens, sit, busca, ordem]);
+    return [...l].sort((a, b) => {
+      const r = ordem === "recentes" ? b.numero - a.numero
+        : ordem === "usados" ? a.dias - b.dias
+        : ordem === "adicao" ? (b.adicionado || "").localeCompare(a.adicionado || "")
+        : b.dias - a.dias; // esquecidos
+      return asc ? -r : r;
+    });
+  }, [d.itens, sit, busca, ordem, asc]);
   const secoes = useMemo(() => agrupar(visiveis, modo), [visiveis, modo]);
-  const s = { modo, setModo, sit, setSit, busca, setBusca, ordem, setOrdem, secoes, total: visiveis.length };
+  const s = { modo, setModo, sit, setSit, busca, setBusca, ordem, setOrdem, asc, setAsc, secoes, total: visiveis.length };
   return (
     <>
       <div className="so-computador"><DesColecao d={d} s={s} /></div>
