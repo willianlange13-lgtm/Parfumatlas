@@ -252,8 +252,9 @@ export async function gerarFicha(c: { nome: string; casa: string; concentracao?:
     // 2) pesquisa na internet, se não houver página ou para completar
     let pesquisa = "";
     if (!pagina) try {
-      pesquisa = await geminiTexto([{ text: `Pesquise o perfume ${alvo}.${c.link ? ` A página dele: ${c.link}.` : ""} Use o Fragrantica, o Parfumo e o site oficial da marca.
-Anote só o que encontrar nas fontes: ano, concentração, perfumistas, família olfativa, gênero, país da casa, notas de saída, coração e fundo, acordes principais com a força de cada um (0 a 100), votos da comunidade (fixação, projeção, estações, dia e noite, ocasiões), número de votos, formato e cor da tampa do frasco.
+      pesquisa = await geminiTexto([{ text: `Abra a página do perfume ${alvo}${c.link ? ` (${c.link})` : ""} e copie os dados DE LÁ. Use o Fragrantica, o Parfumo e o site oficial da marca.
+IMPORTANTE: copie a pirâmide exatamente como está na página — as notas de saída, coração e fundo com os nomes que aparecem lá, sem acrescentar, tirar nem trocar nenhuma. Se não conseguir abrir a página de verdade, NÃO invente nada de memória: escreva "não consegui abrir a página" e deixe as notas e os votos em branco.
+Anote só o que estiver mesmo na página: ano, concentração, perfumistas, família olfativa, gênero, país da casa, as notas de saída/coração/fundo, acordes principais com a força de cada um (0 a 100), votos da comunidade (fixação, projeção, estações, dia e noite, ocasiões), número de votos, formato e cor da tampa do frasco.
 No fim, escreva o endereço completo da página do perfume no Fragrantica (linha "FRAGRANTICA: https://...").` }], { pesquisar: true, temperatura: 0.1 });
     } catch (e) {
       ultimoErroFicha = `pesquisa: ${e instanceof Error ? e.message.slice(0, 160) : e}`;

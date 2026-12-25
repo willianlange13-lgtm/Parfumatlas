@@ -3,6 +3,20 @@ import "server-only";
 export type Pagina = { url: string; texto: string; imagem: string | null; titulo: string };
 
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+// cabeçalhos de navegador de verdade: alguns sites (Fragrantica/Cloudflare) só respondem com eles
+const CABECALHOS: Record<string, string> = {
+  "User-Agent": UA,
+  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+  "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+  "sec-ch-ua": '"Chromium";v="124", "Not.A/Brand";v="24"',
+  "sec-ch-ua-mobile": "?1",
+  "sec-ch-ua-platform": '"iOS"',
+  "sec-fetch-dest": "document",
+  "sec-fetch-mode": "navigate",
+  "sec-fetch-site": "none",
+  "sec-fetch-user": "?1",
+  "upgrade-insecure-requests": "1",
+};
 
 const meta = (html: string, prop: string) =>
   html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]+content=["']([^"']+)["']`, "i"))?.[1] ??
@@ -20,13 +34,13 @@ function paraTexto(html: string) {
     .replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 }
 
-/** Baixa a página do perfume e devolve o texto, a foto oficial e o título. Null se o site bloquear. */
-export async function lerPagina(url: string): Promise<Pagina | null> {
+async function baixar(url: string): Promise<Pagina | null> {
   try {
-    const r = await fetch(url, { headers: { "User-Agent": UA, "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8", Accept: "text/html" }, signal: AbortSignal.timeout(8000), redirect: "follow" });
+    const r = await fetch(url, { headers: CABECALHOS, signal: AbortSignal.timeout(8000), redirect: "follow" });
     if (!r.ok) return null;
     const html = await r.text();
-    if (html.length < 2000 || /cf-challenge|Just a moment|captcha/i.test(html.slice(0, 5000))) return null;
+    // página de bloqueio do Cloudflare não serve: trata como falha
+    if (html.length < 2000 || /cf-challenge|Just a moment|Attention Required|captcha|Enable JavaScript and cookies/i.test(html.slice(0, 5000))) return null;
     const texto = paraTexto(html);
     // pula o menu do site: começa perto da pirâmide ou dos acordes, se achar
     const i = texto.search(/acordes principais|main accords|pirâmide|pyramid|notas de topo|top notes/i);
@@ -36,6 +50,17 @@ export async function lerPagina(url: string): Promise<Pagina | null> {
   } catch {
     return null;
   }
+}
+
+/** Baixa a página do perfume e devolve o texto, a foto oficial e o título. Null se o site bloquear. */
+export async function lerPagina(url: string): Promise<Pagina | null> {
+  const p = await baixar(url);
+  if (p) return p;
+  // Fragrantica às vezes bloqueia um domínio e libera o outro (.com x .com.br): tenta o alternativo
+  const alt = /fragrantica\.com\.br/i.test(url) ? url.replace(/fragrantica\.com\.br/i, "fragrantica.com")
+    : /fragrantica\.com(?!\.br)/i.test(url) ? url.replace(/fragrantica\.com(?!\.br)/i, "fragrantica.com.br")
+    : null;
+  return alt ? await baixar(alt) : null;
 }
 
 /** Primeiro link de página de perfume (Fragrantica ou Parfumo) encontrado num texto. */
