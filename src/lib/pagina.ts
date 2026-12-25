@@ -56,9 +56,16 @@ async function baixar(url: string): Promise<Pagina | null> {
  * Reserva: proxy leitor (r.jina.ai) que renderiza a página e passa pelo Cloudflare.
  * Só a URL pública do perfume é enviada — nenhum dado do usuário. Devolve texto já limpo.
  */
+// cabeçalhos do proxy leitor; com a chave (process.env, nunca no código) ele renderiza e fura o Cloudflare
+function cabecalhosLeitor(): Record<string, string> {
+  const h: Record<string, string> = { Accept: "text/plain", "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8" };
+  if (process.env.JINA_API_KEY) { h.Authorization = `Bearer ${process.env.JINA_API_KEY}`; h["X-Engine"] = "browser"; }
+  return h;
+}
+
 async function viaLeitor(url: string): Promise<Pagina | null> {
   try {
-    const r = await fetch(`https://r.jina.ai/${url}`, { headers: { Accept: "text/plain", "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8" }, signal: AbortSignal.timeout(20000) });
+    const r = await fetch(`https://r.jina.ai/${url}`, { headers: cabecalhosLeitor(), signal: AbortSignal.timeout(30000) });
     if (!r.ok) return null;
     const txt = await r.text();
     if (txt.length < 500 || /Just a moment|Attention Required|captcha/i.test(txt.slice(0, 2000))) return null;
@@ -89,7 +96,8 @@ export async function diagnosticarLeitura(url: string): Promise<Record<string, s
   const alt = /fragrantica\.com\.br/i.test(url) ? url.replace(/fragrantica\.com\.br/i, "fragrantica.com")
     : /fragrantica\.com(?!\.br)/i.test(url) ? url.replace(/fragrantica\.com(?!\.br)/i, "fragrantica.com.br") : null;
   if (alt) await tentar("alternativo", alt, CABECALHOS, /cf-challenge|Just a moment|Attention Required|captcha|Enable JavaScript and cookies/i);
-  await tentar("proxy_leitor", `https://r.jina.ai/${url}`, { Accept: "text/plain", "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8" }, /Just a moment|Attention Required|captcha/i);
+  r.chave_leitor = process.env.JINA_API_KEY ? "configurada" : "FALTA (JINA_API_KEY na Vercel)";
+  await tentar("proxy_leitor", `https://r.jina.ai/${url}`, cabecalhosLeitor(), /Just a moment|Attention Required|captcha/i);
   const pg = await lerPagina(url);
   r.resultado = pg ? `LEU: ${pg.texto.length} letras, início: ${pg.texto.slice(0, 160).replace(/\s+/g, " ")}` : "nenhum caminho funcionou";
   return r;
