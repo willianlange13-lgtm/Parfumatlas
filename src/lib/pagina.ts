@@ -52,6 +52,26 @@ async function baixar(url: string): Promise<Pagina | null> {
   }
 }
 
+/**
+ * Reserva: proxy leitor (r.jina.ai) que renderiza a página e passa pelo Cloudflare.
+ * Só a URL pública do perfume é enviada — nenhum dado do usuário. Devolve texto já limpo.
+ */
+async function viaLeitor(url: string): Promise<Pagina | null> {
+  try {
+    const r = await fetch(`https://r.jina.ai/${url}`, { headers: { Accept: "text/plain", "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8" }, signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return null;
+    const txt = await r.text();
+    if (txt.length < 500 || /Just a moment|Attention Required|captcha/i.test(txt.slice(0, 2000))) return null;
+    const i = txt.search(/acordes principais|main accords|pirâmide|pyramid|notas de topo|top notes/i);
+    const recorte = (i > 3000 ? txt.slice(i - 3000) : txt).slice(0, 30000);
+    const imagem = txt.match(/https:\/\/fimgs\.net\/mdimg\/perfume[^\s"')]+\.jpg/)?.[0] ?? null;
+    const titulo = txt.match(/Title:\s*(.+)/i)?.[1]?.trim() ?? "";
+    return { url, texto: recorte, imagem, titulo };
+  } catch {
+    return null;
+  }
+}
+
 /** Baixa a página do perfume e devolve o texto, a foto oficial e o título. Null se o site bloquear. */
 export async function lerPagina(url: string): Promise<Pagina | null> {
   const p = await baixar(url);
@@ -60,7 +80,9 @@ export async function lerPagina(url: string): Promise<Pagina | null> {
   const alt = /fragrantica\.com\.br/i.test(url) ? url.replace(/fragrantica\.com\.br/i, "fragrantica.com")
     : /fragrantica\.com(?!\.br)/i.test(url) ? url.replace(/fragrantica\.com(?!\.br)/i, "fragrantica.com.br")
     : null;
-  return alt ? await baixar(alt) : null;
+  if (alt) { const a = await baixar(alt); if (a) return a; }
+  // último recurso: o proxy leitor passa pelo Cloudflare do Fragrantica/Parfumo
+  return await viaLeitor(url);
 }
 
 /** Primeiro link de página de perfume (Fragrantica ou Parfumo) encontrado num texto. */
