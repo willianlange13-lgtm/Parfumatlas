@@ -72,6 +72,29 @@ async function viaLeitor(url: string): Promise<Pagina | null> {
   }
 }
 
+/** Diagnóstico: testa cada caminho de leitura e diz o que aconteceu em cada um. */
+export async function diagnosticarLeitura(url: string): Promise<Record<string, string>> {
+  const r: Record<string, string> = {};
+  const tentar = async (nome: string, u: string, headers: Record<string, string>, bloqueio: RegExp) => {
+    try {
+      const resp = await fetch(u, { headers, signal: AbortSignal.timeout(20000), redirect: "follow" });
+      const txt = await resp.text();
+      const bloqueado = bloqueio.test(txt.slice(0, 5000));
+      r[nome] = `HTTP ${resp.status}, ${txt.length} letras${bloqueado ? " — BLOQUEIO (Cloudflare)" : resp.ok && txt.length >= 2000 ? " — ok" : " — vazio/curto"}`;
+    } catch (e) {
+      r[nome] = `falhou: ${e instanceof Error ? e.message.slice(0, 120) : "erro"}`;
+    }
+  };
+  await tentar("direto", url, CABECALHOS, /cf-challenge|Just a moment|Attention Required|captcha|Enable JavaScript and cookies/i);
+  const alt = /fragrantica\.com\.br/i.test(url) ? url.replace(/fragrantica\.com\.br/i, "fragrantica.com")
+    : /fragrantica\.com(?!\.br)/i.test(url) ? url.replace(/fragrantica\.com(?!\.br)/i, "fragrantica.com.br") : null;
+  if (alt) await tentar("alternativo", alt, CABECALHOS, /cf-challenge|Just a moment|Attention Required|captcha|Enable JavaScript and cookies/i);
+  await tentar("proxy_leitor", `https://r.jina.ai/${url}`, { Accept: "text/plain", "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8" }, /Just a moment|Attention Required|captcha/i);
+  const pg = await lerPagina(url);
+  r.resultado = pg ? `LEU: ${pg.texto.length} letras, início: ${pg.texto.slice(0, 160).replace(/\s+/g, " ")}` : "nenhum caminho funcionou";
+  return r;
+}
+
 /** Baixa a página do perfume e devolve o texto, a foto oficial e o título. Null se o site bloquear. */
 export async function lerPagina(url: string): Promise<Pagina | null> {
   const p = await baixar(url);
