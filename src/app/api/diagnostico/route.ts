@@ -6,7 +6,7 @@ import { perfumeDaLinha } from "@/lib/dados";
 import { clienteServico } from "@/lib/supabase/servico";
 import { horasDosVotos, metrosDosVotos, temVotos, votosDe } from "@/lib/normalizar";
 import type { Votos } from "@/lib/tipos";
-import { lerPagina } from "@/lib/pagina";
+import { diagnosticarLeitura, lerPagina } from "@/lib/pagina";
 import type { NextRequest } from "next/server";
 
 export const maxDuration = 120;
@@ -54,6 +54,9 @@ export async function GET(request: NextRequest) {
       r.gemini = `ERRO: ${e instanceof Error ? e.message.slice(0, 200) : "desconhecido"}`;
     }
   }
+  // diagnóstico por caminho (direto / alternativo / proxy): /api/diagnostico?leitura=https://...
+  const diag = request.nextUrl.searchParams.get("leitura");
+  if (diag) return NextResponse.json(await diagnosticarLeitura(diag), { headers: { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" } });
   // teste da leitura de página (não gasta a cota da IA): /api/diagnostico?pagina=https://...
   const url = request.nextUrl.searchParams.get("pagina");
   if (url) {
